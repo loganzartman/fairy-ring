@@ -10,6 +10,11 @@ import type { configSchema, Site } from "../lib";
 const CURRENT_PAGE = `${document.location.protocol}//${document.location.host}`;
 
 define();
+const EXAMPLE_SITES = [
+  { url: CURRENT_PAGE, scope: "host" },
+  { url: "https://loga.nz/", scope: "host" },
+  { url: "https://example.org", scope: "host" },
+] satisfies Site[];
 
 type ConfigInput = z.input<typeof configSchema>;
 
@@ -19,14 +24,8 @@ function configUrl(config: ConfigInput): string {
   return `data:application/toml,${encodeURIComponent(stringify(config))}`;
 }
 
-const EXAMPLE_SITES = [
-  { url: "https://example.com", scope: "host" },
-  { url: CURRENT_PAGE, scope: "host" },
-  { url: "https://example.org", scope: "host" },
-] satisfies Site[];
-
 const meta: Meta<Args> = {
-  title: "api/element",
+  title: "api/fairy-ring",
   component: "fairy-ring",
   render: ({ config }) => html`<fairy-ring config-url=${configUrl(config)}></fairy-ring>`,
   parameters: {
@@ -98,7 +97,7 @@ export const Layout: StoryObj<Args> = {
   args: Default.args,
   render: ({ config }) => html`
     <style>
-      .stacked {
+      fairy-ring::part(widgets) {
         grid-template-areas:
           "home home home"
           "prev random next";

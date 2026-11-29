@@ -1,10 +1,11 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { localize, type LocString } from "./strings";
 import { isTemplateResult } from "lit/directive-helpers.js";
+import type { Config } from "./lib";
 
 export function renderTemplate(
   template: LocString,
-  values: Record<string, string | LocString | TemplateResult | typeof nothing>,
+  values: Record<string, string | LocString | TemplateResult | typeof nothing> = {},
 ): TemplateResult {
   const localized = localize(template);
   const parts = localized.split(/\{\{\s*(\w+)\s*\}\}/).map((s, i) => {
@@ -28,3 +29,8 @@ export function renderTemplate(
   });
   return html`${parts}`;
 }
+
+export const configRenderTemplate =
+  (config: Config): typeof renderTemplate =>
+  (template, values) =>
+    renderTemplate(template, { name: config.name, ...values });
