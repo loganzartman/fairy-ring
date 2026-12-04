@@ -5,18 +5,19 @@ import { expect, waitFor } from "storybook/test";
 import type * as z from "zod/v4-mini";
 import { dedent } from "../docs/docs";
 import { define } from "./fairy-ring";
-import type { configSchema, Site } from "../lib";
+import type { configSchema } from "../lib";
 
 const CURRENT_PAGE = `${document.location.protocol}//${document.location.host}`;
 
 define();
+
+type ConfigInput = z.input<typeof configSchema>;
+
 const EXAMPLE_SITES = [
   { url: CURRENT_PAGE, scope: "host" },
   { url: "https://loga.nz/", scope: "host" },
   { url: "https://example.org", scope: "host" },
-] satisfies Site[];
-
-type ConfigInput = z.input<typeof configSchema>;
+] satisfies ConfigInput["sites"];
 
 type Args = { config: ConfigInput };
 

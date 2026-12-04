@@ -12,7 +12,6 @@ import {
 } from "../lib";
 import { property } from "lit/decorators.js";
 import { defaultLoadingString, defaultErrorString } from "../strings";
-import "./ring-widgets";
 import { configRenderTemplate } from "../template";
 import { renderRingWidgets, ringWidgetsCss } from "./ring-widgets";
 
@@ -24,13 +23,30 @@ export class FairyFrameElement extends LitElement {
     ringWidgetsCss,
     css`
       :host {
-        display: block;
+        display: flex;
+        flex-direction: column;
       }
       :host([hidden]) {
         display: none;
       }
+      [part~="widgets"] {
+        grid-template-areas: "prev home random next open";
+      }
       [part~="iframe"] {
         border: none;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+      }
+      [part~="fallback"] {
+        box-sizing: border-box;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
       }
     `,
   ];
@@ -45,50 +61,90 @@ export class FairyFrameElement extends LitElement {
     },
   });
 
-  render() {
+  renderWidgets(config: Config) {
+    const r = configRenderTemplate(config);
+
     const setIndex = (e: MouseEvent, config: Config, index: number) => {
       e.preventDefault();
       this.currentSiteUrl = config.sites[index]?.url;
     };
 
+    const [currentSite, icurr] = getCurrent(config, this.currentSiteUrl) ?? [config.sites[0], 0];
+    const iprev = prevIndex(config, icurr);
+    const inext = nextIndex(config, icurr);
+    const irand = randomIndex(config, icurr);
+    const activeUrl = this.currentSiteUrl ?? currentSite?.url;
+
     return html`
-      ${this.#config.render({
-        pending: () => html`<div part="loading">${renderTemplate(defaultLoadingString, {})}</div>`,
-        error: () => html`<div part="error">${renderTemplate(defaultErrorString, {})}</div>`,
-        complete: (config) => {
-          const r = configRenderTemplate(config);
-          const icurr = getCurrent(config, this.currentSiteUrl)?.[1] ?? 0;
-          const iprev = prevIndex(config, icurr);
-          const inext = nextIndex(config, icurr);
-          const irand = randomIndex(config, icurr);
-          return renderRingWidgets({
-            prev: {
-              href: config.sites[iprev]?.url,
-              onClick: (e) => setIndex(e, config, iprev),
-              body: r(config.strings.previous),
-            },
-            next: {
-              href: config.sites[inext]?.url,
-              onClick: (e) => setIndex(e, config, inext),
-              body: r(config.strings.next),
-            },
-            home: {
-              href: config.homeUrl,
-              body: r(config.homeText),
-            },
-            random: {
-              href: config.sites[irand]?.url,
-              onClick: (e) => setIndex(e, config, irand),
-              body: r(config.strings.random),
-            },
-          });
+      ${renderRingWidgets({
+        prev: {
+          href: config.sites[iprev]?.url,
+          onClick: (e) => setIndex(e, config, iprev),
+          body: r(config.strings.previous),
+        },
+        next: {
+          href: config.sites[inext]?.url,
+          onClick: (e) => setIndex(e, config, inext),
+          body: r(config.strings.next),
+        },
+        home: {
+          href: config.homeUrl,
+          body: r(config.homeText),
+        },
+        random: {
+          href: config.sites[irand]?.url,
+          onClick: (e) => setIndex(e, config, irand),
+          body: r(config.strings.random),
+        },
+        open: {
+          href: activeUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          body: r(config.strings.open, activeUrl ? { url: activeUrl } : {}),
         },
       })}
+    `;
+  }
+
+  renderFrame(config: Config) {
+    const r = configRenderTemplate(config);
+
+    const [currentSite, _] = getCurrent(config, this.currentSiteUrl) ?? [config.sites[0], 0];
+    const activeUrl = this.currentSiteUrl ?? currentSite?.url;
+
+    if (currentSite.embed === false) {
+      return html`
+        <a part="iframe fallback link" href=${activeUrl} target="_blank" rel="noopener noreferrer">
+          <div part="fallback-url">${activeUrl}</div>
+          <div part="fallback-text">${r(config.strings.openInNewTab, { url: activeUrl })}</div>
+        </a>
+      `;
+    }
+
+    return html`
       <iframe
         part="iframe"
         sandbox=${"allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts" as any}
-        src=${this.currentSiteUrl ?? this.#config.value?.sites?.[0]?.url ?? "about:blank"}
+        src=${activeUrl}
       ></iframe>
+    `;
+  }
+
+  render() {
+    return html`
+      ${this.#config.render({
+        pending: () =>
+          html`<div part="widgets loading">${renderTemplate(defaultLoadingString, {})}</div>`,
+        error: () =>
+          html`<div part="widgets error">${renderTemplate(defaultErrorString, {})}</div>`,
+        complete: (config) => this.renderWidgets(config),
+      })}
+      ${this.#config.render({
+        pending: () =>
+          html`<div part="iframe loading">${renderTemplate(defaultLoadingString, {})}</div>`,
+        error: () => html`<div part="iframe error">${renderTemplate(defaultErrorString, {})}</div>`,
+        complete: (config) => this.renderFrame(config),
+      })}
     `;
   }
 }

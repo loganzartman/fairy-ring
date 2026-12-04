@@ -2,6 +2,8 @@ import * as z from "zod/v4-mini";
 import { parse as parseToml } from "smol-toml";
 import {
   defaultNextString,
+  defaultOpenInNewTabString,
+  defaultOpenString,
   defaultPrevString,
   defaultRandomString,
   locStringSchema,
@@ -23,6 +25,13 @@ export const siteSchema = z
       .check(
         z.describe(
           'what part of this link does the site own? "host": all of my.example.com. "path": just sub-paths of my.example.com/path, not my.example.com/other',
+        ),
+      ),
+    embed: z
+      ._default(z.boolean(), true)
+      .check(
+        z.describe(
+          "set to false if this site can't be iframed due to frame-ancestors or x-frame-options. this presents a friendly fallback in the <fairy-frame> view.",
         ),
       ),
   })
@@ -52,6 +61,16 @@ export const configSchema = z.object({
           random: z
             ._default(locStringSchema, defaultRandomString)
             .check(z.describe("link to a random site")),
+          open: z
+            ._default(locStringSchema, defaultOpenString)
+            .check(z.describe("link to open the current site in a new tab")),
+          openInNewTab: z
+            ._default(locStringSchema, defaultOpenInNewTabString)
+            .check(
+              z.describe(
+                "button text shown in <fairy-frame> when a site has embed = false. include the url with {{url}}.",
+              ),
+            ),
         })
         .check(z.meta({ id: "Strings" })),
       {},

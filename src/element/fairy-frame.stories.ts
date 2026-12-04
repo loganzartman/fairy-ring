@@ -4,19 +4,20 @@ import { stringify } from "smol-toml";
 import type * as z from "zod/v4-mini";
 import { dedent } from "../docs/docs";
 import { define } from "./fairy-frame";
-import type { configSchema, Site } from "../lib";
+import type { configSchema } from "../lib";
 import { expect, waitFor } from "storybook/test";
 
 const CURRENT_PAGE = `${document.location.protocol}//${document.location.host}`;
 
 define();
+
+type ConfigInput = z.input<typeof configSchema>;
+
 const EXAMPLE_SITES = [
   { url: CURRENT_PAGE, scope: "host" },
   { url: "https://loga.nz/", scope: "host" },
   { url: "https://example.org", scope: "host" },
-] satisfies Site[];
-
-type ConfigInput = z.input<typeof configSchema>;
+] satisfies ConfigInput["sites"];
 
 type Args = { config: ConfigInput };
 
@@ -30,17 +31,24 @@ const meta: Meta<Args> = {
   render: ({ config }) => html`
     <style>
       .frame {
-        display: flex;
-        flex-direction: column;
         height: 100vh;
 
         &::part(widgets) {
           padding: 0.75em 1em;
+          grid-template-columns: auto auto auto auto 1fr;
         }
-        &::part(iframe) {
-          flex: 1;
-          min-height: 0;
-          width: 100%;
+        &::part(open) {
+          justify-self: end;
+        }
+        &::part(fallback-url) {
+          font-size: 2.5em;
+        }
+        &::part(fallback-link) {
+          font-size: 1.75em;
+          padding: 0.35em 0.75em;
+          border-radius: 0.25em;
+          text-decoration: underline;
+          text-decoration-style: dotted;
         }
       }
     </style>
@@ -78,5 +86,25 @@ export const Default: StoryObj<Args> = {
       name: { en: "fairy ring" },
       sites: EXAMPLE_SITES,
     },
+  },
+};
+
+export const NoEmbed: StoryObj<Args> = {
+  args: {
+    config: {
+      configVersion: 1,
+      name: { en: "fairy ring" },
+      // sites with frame-ancestors or x-frame-options preventing iframing can be set to embed=false
+      // to show a friendly fallback in the <fairy-frame> view.
+      sites: [{ url: "https://example.net/", scope: "host", embed: false }, ...EXAMPLE_SITES],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const el = canvasElement.querySelector("fairy-frame");
+    await waitFor(() => {
+      expect(el?.shadowRoot?.querySelector('[part~="fallback"]')).toBeTruthy();
+      expect(el?.shadowRoot?.querySelector('[part~="fallback-link"]')).toBeTruthy();
+      expect(el?.shadowRoot?.querySelector('[part~="open"]')).toBeTruthy();
+    });
   },
 };

@@ -1,8 +1,9 @@
-import { css, html, type CSSResult, type TemplateResult } from "lit";
+import { css, html, nothing, type CSSResult, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 
 export type LinkWidgetProps = {
   rel?: string;
+  target?: string;
   body?: TemplateResult | string;
   href?: string;
   onClick?: (e: MouseEvent) => void;
@@ -29,6 +30,9 @@ export const ringWidgetsCss: CSSResult = css`
   [part~="next"] {
     grid-area: next;
   }
+  [part~="open"] {
+    grid-area: open;
+  }
   [part~="loading"],
   [part~="error"] {
     display: none;
@@ -45,6 +49,7 @@ export function renderRingWidgets(props: {
   prev?: LinkWidgetProps;
   home?: LinkWidgetProps;
   random?: LinkWidgetProps;
+  open?: LinkWidgetProps;
 }): TemplateResult {
   return html`
     <div part="widgets">
@@ -52,6 +57,7 @@ export function renderRingWidgets(props: {
       ${renderLinkWidget("next", { rel: "next", ...props.next })}
       ${renderLinkWidget("home", { ...props.home })}
       ${renderLinkWidget("random", { ...props.random })}
+      ${props.open ? renderLinkWidget("open", props.open) : nothing}
     </div>
   `;
 }
@@ -61,6 +67,7 @@ function renderLinkWidget(part: string, props: LinkWidgetProps): TemplateResult 
     ? html`<a
         part="${part} link widget"
         rel=${ifDefined(props.rel)}
+        target=${ifDefined(props.target)}
         href=${props.href}
         @click=${props.onClick}
         >${ifDefined(props.body)}</a
