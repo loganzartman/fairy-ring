@@ -70,8 +70,6 @@ jobs:
         with:
           path: storybook-static
 
-  # Deploys the storybook to GitHub Pages. This runs as its own job because deploy-pages
-  # sometimes can't see an artifact uploaded moments earlier in the same job.
   storybook-deploy:
     needs: storybook
     runs-on: ubuntu-latest
