@@ -14,9 +14,9 @@ define();
 type ConfigInput = z.input<typeof configSchema>;
 
 const EXAMPLE_SITES = [
-  { url: CURRENT_PAGE, scope: "host" },
+  { url: `${CURRENT_PAGE}/sample/donut.html`, scope: "path" },
   { url: "https://loga.nz/", scope: "host" },
-  { url: "https://example.org", scope: "host" },
+  { url: `${CURRENT_PAGE}/sample/pineapple-ring.html`, scope: "path" },
 ] satisfies ConfigInput["sites"];
 
 type Args = { config: ConfigInput };
@@ -69,11 +69,16 @@ const meta: Meta<Args> = {
       },
     },
   },
-  // Wait for the config to load so screenshots capture the final state, not "loading".
+  // Wait for the config and the embedded sample page to load so screenshots capture the final
+  // state, not "loading" or a blank frame.
   play: async ({ canvasElement }) => {
     const el = canvasElement.querySelector("fairy-frame");
     await waitFor(() => {
       expect(el?.shadowRoot?.querySelector('[part~="prev"], [part~="error"]')).toBeTruthy();
+    });
+    const iframe = el?.shadowRoot?.querySelector("iframe");
+    await waitFor(() => {
+      expect(iframe?.contentDocument?.querySelector("main")).toBeTruthy();
     });
   },
 };

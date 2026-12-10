@@ -16,7 +16,7 @@ type ConfigInput = z.input<typeof configSchema>;
 const EXAMPLE_SITES = [
   { url: CURRENT_PAGE, scope: "host" },
   { url: "https://loga.nz/", scope: "host" },
-  { url: "https://example.org", scope: "host" },
+  { url: `${CURRENT_PAGE}/sample/donut.html`, scope: "path" },
 ] satisfies ConfigInput["sites"];
 
 type Args = { config: ConfigInput };
