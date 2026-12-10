@@ -43,7 +43,7 @@ const meta: Meta<Args> = {
         &::part(fallback-url) {
           font-size: 2.5em;
         }
-        &::part(fallback-link) {
+        &::part(fallback-text) {
           font-size: 1.75em;
           padding: 0.35em 0.75em;
           border-radius: 0.25em;
@@ -103,7 +103,7 @@ export const NoEmbed: StoryObj<Args> = {
     const el = canvasElement.querySelector("fairy-frame");
     await waitFor(() => {
       expect(el?.shadowRoot?.querySelector('[part~="fallback"]')).toBeTruthy();
-      expect(el?.shadowRoot?.querySelector('[part~="fallback-link"]')).toBeTruthy();
+      expect(el?.shadowRoot?.querySelector('[part~="fallback-text"]')).toBeTruthy();
       expect(el?.shadowRoot?.querySelector('[part~="open"]')).toBeTruthy();
     });
   },

@@ -7,7 +7,7 @@ const config: StorybookConfig = {
   features: {
     sidebarOnboardingChecklist: false,
     actions: false,
-  }
+  },
 };
 
 export default config;
