@@ -14,7 +14,7 @@ const preview: Preview = {
         order: [
           "docs",
           ["getting started", "config", "ring homepage", "theming"],
-          "api",
+          "examples",
           ["fairy-ring", "fairy-frame"],
           "*",
         ],

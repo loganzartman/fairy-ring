@@ -26,7 +26,7 @@ function configUrl(config: ConfigInput): string {
 }
 
 const meta: Meta<Args> = {
-  title: "api/fairy-ring",
+  title: "examples/fairy-ring",
   component: "fairy-ring",
   render: ({ config }) => html`<fairy-ring config-url=${configUrl(config)}></fairy-ring>`,
   parameters: {
