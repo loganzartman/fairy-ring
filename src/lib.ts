@@ -112,7 +112,7 @@ export async function logConfigErrors(
 
 /** match currentUrl against the configured sites */
 export function getCurrent(config: Config, currentUrl: string): [Site, number] | undefined {
-  const url = new URL(currentUrl);
+  const url = new URL(currentUrl, document.baseURI);
   const index = config.sites.findIndex((site) => {
     const siteUrl = new URL(site.url);
     switch (site.scope) {
