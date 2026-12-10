@@ -1,5 +1,15 @@
 # fairy-ring
 
+## 0.2.6
+
+### Patch Changes
+
+- 5cac5e2: - add `<fairy-frame>`
+  - add optional `sites[].embed` config
+    - add `open` and `openInNewTab` strings
+  - widgets now nested in `::part(widgets)`
+  - standalone bundle no longer re-exports
+
 ## 0.2.5
 
 ### Patch Changes
