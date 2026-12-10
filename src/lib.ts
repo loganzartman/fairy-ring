@@ -150,8 +150,11 @@ export function randomIndex(config: Config, index: number): number {
   }
 
   let site = 0;
-  for (let i = 0; site === index && i < 10; ++i) {
+  for (let i = 0; i < 10; ++i) {
     site = Math.floor(Math.random() * config.sites.length);
+    if (site !== index) {
+      break;
+    }
   }
   return site;
 }
