@@ -65,7 +65,13 @@ export class FairyFrameElement extends LitElement {
   /** the current site if it matches, else the first site in the ring. */
   #currentSite(config: Config): [Site, number] {
     const current = this.currentSiteUrl ? getCurrent(config, this.currentSiteUrl) : undefined;
-    return current ?? [config.sites[0], 0];
+    if (current) {
+      return current;
+    }
+    if (config.sites[0]) {
+      return [config.sites[0], 0];
+    }
+    return [{ url: "about:blank", scope: "host", embed: true }, 0];
   }
 
   renderWidgets(config: Config) {
@@ -80,7 +86,7 @@ export class FairyFrameElement extends LitElement {
     const iprev = prevIndex(config, icurr);
     const inext = nextIndex(config, icurr);
     const irand = randomIndex(config, icurr);
-    const activeUrl = this.currentSiteUrl ?? currentSite?.url;
+    const activeUrl = this.currentSiteUrl ?? currentSite.url;
 
     return html`
       ${renderRingWidgets({
@@ -117,7 +123,7 @@ export class FairyFrameElement extends LitElement {
     const r = configRenderTemplate(config);
 
     const [currentSite] = this.#currentSite(config);
-    const activeUrl = this.currentSiteUrl ?? currentSite?.url;
+    const activeUrl = this.currentSiteUrl ?? currentSite.url;
 
     if (currentSite.embed === false) {
       return html`

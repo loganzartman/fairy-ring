@@ -129,7 +129,7 @@ export function getCurrent(config: Config, currentUrl: string): [Site, number] |
   if (index < 0) {
     return undefined;
   }
-  return [config.sites[index], index];
+  return [config.sites[index]!, index];
 }
 
 function mod(a: number, b: number): number {
