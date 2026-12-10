@@ -52,7 +52,6 @@ jobs:
           PR: ${{ steps.changesets.outputs.pullRequestNumber }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
-  # Builds the storybook and uploads it as the Pages artifact on every push to main.
   storybook:
     runs-on: ubuntu-latest
     permissions:
