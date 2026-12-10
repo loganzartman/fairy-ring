@@ -10,7 +10,15 @@ const preview: Preview = {
     // "Code" tab in the addons panel showing each story's source
     docs: { codePanel: true },
     options: {
-      storySort: { order: ["docs", ["getting started", "config"], "api", "*"] },
+      storySort: {
+        order: [
+          "docs",
+          ["getting started", "config", "ring homepage", "theming"],
+          "examples",
+          ["fairy-ring", "fairy-frame"],
+          "*",
+        ],
+      },
     },
   },
   afterEach: async ({ canvasElement }) => {

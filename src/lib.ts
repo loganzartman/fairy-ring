@@ -2,6 +2,8 @@ import * as z from "zod/v4-mini";
 import { parse as parseToml } from "smol-toml";
 import {
   defaultNextString,
+  defaultOpenInNewTabString,
+  defaultOpenString,
   defaultPrevString,
   defaultRandomString,
   locStringSchema,
@@ -23,6 +25,13 @@ export const siteSchema = z
       .check(
         z.describe(
           'what part of this link does the site own? "host": all of my.example.com. "path": just sub-paths of my.example.com/path, not my.example.com/other',
+        ),
+      ),
+    embed: z
+      ._default(z.boolean(), true)
+      .check(
+        z.describe(
+          "set to false if this site can't be iframed due to frame-ancestors or x-frame-options. this presents a friendly fallback in the <fairy-frame> view.",
         ),
       ),
   })
@@ -52,6 +61,16 @@ export const configSchema = z.object({
           random: z
             ._default(locStringSchema, defaultRandomString)
             .check(z.describe("link to a random site")),
+          open: z
+            ._default(locStringSchema, defaultOpenString)
+            .check(z.describe("link to open the current site in a new tab")),
+          openInNewTab: z
+            ._default(locStringSchema, defaultOpenInNewTabString)
+            .check(
+              z.describe(
+                "button text shown in <fairy-frame> when a site has embed = false. include the url with {{url}}.",
+              ),
+            ),
         })
         .check(z.meta({ id: "Strings" })),
       {},
@@ -91,9 +110,9 @@ export async function logConfigErrors(
   }
 }
 
-/** match against the configured sites; if this is one of them, return [Site, index]; else, return null */
-export function getCurrent(config: Config): [Site, number] | null {
-  const url = new URL(document.baseURI);
+/** match currentUrl against the configured sites */
+export function getCurrent(config: Config, currentUrl: string): [Site, number] | undefined {
+  const url = new URL(currentUrl, document.baseURI);
   const index = config.sites.findIndex((site) => {
     const siteUrl = new URL(site.url);
     switch (site.scope) {
@@ -108,43 +127,55 @@ export function getCurrent(config: Config): [Site, number] | null {
     }
   });
   if (index < 0) {
-    return null;
+    return undefined;
   }
-  return [config.sites[index], index];
+  return [config.sites[index]!, index];
 }
 
 function mod(a: number, b: number): number {
   return ((a % b) + b) % b;
 }
 
-export function getNext(config: Config): Site | null {
-  const cur = getCurrent(config);
-  if (!cur) {
-    return null;
-  }
-  return config.sites[mod(cur[1] + 1, config.sites.length)];
+export function nextIndex(config: Config, index: number): number {
+  return mod(index + 1, config.sites.length);
 }
 
-export function getPrev(config: Config): Site | null {
-  const cur = getCurrent(config);
-  if (!cur) {
-    return null;
-  }
-  return config.sites[mod(cur[1] - 1, config.sites.length)];
+export function prevIndex(config: Config, index: number): number {
+  return mod(index - 1, config.sites.length);
 }
 
-export function getRandom(config: Config): Site | null {
-  if (config.sites.length === 0) {
-    return null;
-  }
-  if (config.sites.length === 1) {
-    return config.sites[0];
+export function randomIndex(config: Config, index: number): number {
+  if (config.sites.length <= 1) {
+    return 0;
   }
 
-  const [_, cur = 0] = getCurrent(config) ?? [];
   let site = 0;
-  for (let i = 0; site === cur && i < 10; ++i) {
+  for (let i = 0; i < 10; ++i) {
     site = Math.floor(Math.random() * config.sites.length);
+    if (site !== index) {
+      break;
+    }
   }
-  return config.sites[site];
+  return site;
+}
+
+export function getNext(config: Config): Site | undefined {
+  const cur = getCurrent(config, document.baseURI);
+  if (!cur) {
+    return undefined;
+  }
+  return config.sites[nextIndex(config, cur[1])];
+}
+
+export function getPrev(config: Config): Site | undefined {
+  const cur = getCurrent(config, document.baseURI);
+  if (!cur) {
+    return undefined;
+  }
+  return config.sites[prevIndex(config, cur[1])];
+}
+
+export function getRandom(config: Config): Site | undefined {
+  const [_, cur = 0] = getCurrent(config, document.baseURI) ?? [];
+  return config.sites[randomIndex(config, cur)];
 }
