@@ -110,11 +110,8 @@ export async function logConfigErrors(
   }
 }
 
-/** match against the configured sites; if this is one of them, return [Site, index]; else, return null */
-export function getCurrent(
-  config: Config,
-  currentUrl = document.baseURI,
-): [Site, number] | undefined {
+/** match currentUrl against the configured sites */
+export function getCurrent(config: Config, currentUrl: string): [Site, number] | undefined {
   const url = new URL(currentUrl);
   const index = config.sites.findIndex((site) => {
     const siteUrl = new URL(site.url);
@@ -160,7 +157,7 @@ export function randomIndex(config: Config, index: number): number {
 }
 
 export function getNext(config: Config): Site | undefined {
-  const cur = getCurrent(config);
+  const cur = getCurrent(config, document.baseURI);
   if (!cur) {
     return undefined;
   }
@@ -168,7 +165,7 @@ export function getNext(config: Config): Site | undefined {
 }
 
 export function getPrev(config: Config): Site | undefined {
-  const cur = getCurrent(config);
+  const cur = getCurrent(config, document.baseURI);
   if (!cur) {
     return undefined;
   }
@@ -176,6 +173,6 @@ export function getPrev(config: Config): Site | undefined {
 }
 
 export function getRandom(config: Config): Site | undefined {
-  const [_, cur = 0] = getCurrent(config) ?? [];
+  const [_, cur = 0] = getCurrent(config, document.baseURI) ?? [];
   return config.sites[randomIndex(config, cur)];
 }

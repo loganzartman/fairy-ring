@@ -8,6 +8,7 @@ import {
   nextIndex,
   randomIndex,
   type Config,
+  type Site,
   getCurrent,
 } from "../lib";
 import { property } from "lit/decorators.js";
@@ -61,6 +62,12 @@ export class FairyFrameElement extends LitElement {
     },
   });
 
+  /** the current site if it matches, else the first site in the ring. */
+  #currentSite(config: Config): [Site, number] {
+    const current = this.currentSiteUrl ? getCurrent(config, this.currentSiteUrl) : undefined;
+    return current ?? [config.sites[0], 0];
+  }
+
   renderWidgets(config: Config) {
     const r = configRenderTemplate(config);
 
@@ -69,7 +76,7 @@ export class FairyFrameElement extends LitElement {
       this.currentSiteUrl = config.sites[index]?.url;
     };
 
-    const [currentSite, icurr] = getCurrent(config, this.currentSiteUrl) ?? [config.sites[0], 0];
+    const [currentSite, icurr] = this.#currentSite(config);
     const iprev = prevIndex(config, icurr);
     const inext = nextIndex(config, icurr);
     const irand = randomIndex(config, icurr);
@@ -109,7 +116,7 @@ export class FairyFrameElement extends LitElement {
   renderFrame(config: Config) {
     const r = configRenderTemplate(config);
 
-    const [currentSite, _] = getCurrent(config, this.currentSiteUrl) ?? [config.sites[0], 0];
+    const [currentSite] = this.#currentSite(config);
     const activeUrl = this.currentSiteUrl ?? currentSite?.url;
 
     if (currentSite.embed === false) {
