@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import { html } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { stringify } from "smol-toml";
 import type * as z from "zod/v4-mini";
 import { dedent } from "../docs/docs";
@@ -19,7 +20,7 @@ const EXAMPLE_SITES = [
   { url: `${CURRENT_PAGE}/sample/pineapple-ring.html`, scope: "path" },
 ] satisfies ConfigInput["sites"];
 
-type Args = { config: ConfigInput };
+type Args = { config: ConfigInput; fromUrl?: string };
 
 function configUrl(config: ConfigInput): string {
   return `data:application/toml,${encodeURIComponent(stringify(config))}`;
@@ -28,7 +29,7 @@ function configUrl(config: ConfigInput): string {
 const meta: Meta<Args> = {
   title: "examples/fairy-frame",
   component: "fairy-frame",
-  render: ({ config }) => html`
+  render: ({ config, fromUrl }) => html`
     <style>
       .frame {
         height: 100vh;
@@ -52,7 +53,11 @@ const meta: Meta<Args> = {
         }
       }
     </style>
-    <fairy-frame class="frame" config-url=${configUrl(config)}></fairy-frame>
+    <fairy-frame
+      class="frame"
+      config-url=${configUrl(config)}
+      from-url=${ifDefined(fromUrl)}
+    ></fairy-frame>
   `,
   parameters: {
     layout: "fullscreen",
@@ -84,6 +89,7 @@ const meta: Meta<Args> = {
 };
 export default meta;
 
+// with no from-url, the frame starts on a random site.
 export const Default: StoryObj<Args> = {
   args: {
     config: {
@@ -91,6 +97,26 @@ export const Default: StoryObj<Args> = {
       name: { en: "fairy ring" },
       sites: EXAMPLE_SITES,
     },
+  },
+  parameters: { screenshot: false },
+  // the random site may be cross-origin, so only wait for the widgets.
+  play: async ({ canvasElement }) => {
+    const el = canvasElement.querySelector("fairy-frame");
+    await waitFor(() => {
+      expect(el?.shadowRoot?.querySelector('[part~="prev"]')).toBeTruthy();
+    });
+  },
+};
+
+// from-url starts the frame on the site that matches it, e.g. the referring site.
+export const FromUrl: StoryObj<Args> = {
+  args: {
+    config: {
+      configVersion: 1,
+      name: { en: "fairy ring" },
+      sites: EXAMPLE_SITES,
+    },
+    fromUrl: `${CURRENT_PAGE}/sample/donut.html`,
   },
 };
 
@@ -103,6 +129,7 @@ export const NoEmbed: StoryObj<Args> = {
       // to show a friendly fallback in the <fairy-frame> view.
       sites: [{ url: "https://example.net/", scope: "host", embed: false }, ...EXAMPLE_SITES],
     },
+    fromUrl: "https://example.net/",
   },
   play: async ({ canvasElement }) => {
     const el = canvasElement.querySelector("fairy-frame");

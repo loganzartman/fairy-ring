@@ -21,7 +21,9 @@ const preview: Preview = {
       },
     },
   },
-  afterEach: async ({ canvasElement }) => {
+  // Opt a story out with `parameters: { screenshot: false }`, e.g. when it renders randomly.
+  afterEach: async ({ canvasElement, parameters }) => {
+    if (parameters.screenshot === false) return;
     await globalThis.matchStoryScreenshot?.(canvasElement);
   },
 };
