@@ -110,26 +110,44 @@ export async function logConfigErrors(
   }
 }
 
-/** match currentUrl against the configured sites */
-export function getCurrent(config: Config, currentUrl: string): [Site, number] | undefined {
-  const url = new URL(currentUrl, document.baseURI);
-  const index = config.sites.findIndex((site) => {
-    const siteUrl = new URL(site.url);
-    switch (site.scope) {
-      case "host":
-        return siteUrl.host.toLowerCase() === url.host.toLowerCase();
-      case "path":
-        return (
-          siteUrl.host.toLowerCase() === url.host.toLowerCase() && siteUrl.pathname === url.pathname
-        );
-      default:
-        impossible(site.scope);
-    }
-  });
-  if (index < 0) {
+/** whether pathname is scopePath or below it, comparing whole path segments */
+function isWithinPath(scopePath: string, pathname: string): boolean {
+  const prefix = scopePath.replace(/\/+$/, "");
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+/**
+ * how specifically a site claims url: -1 for its whole host, else the length of its path.
+ * undefined if the site doesn't claim url.
+ */
+function matchSpecificity(site: Site, url: URL): number | undefined {
+  const siteUrl = new URL(site.url);
+  if (siteUrl.host.toLowerCase() !== url.host.toLowerCase()) {
     return undefined;
   }
-  return [config.sites[index]!, index];
+  switch (site.scope) {
+    case "host":
+      return -1;
+    case "path":
+      return isWithinPath(siteUrl.pathname, url.pathname) ? siteUrl.pathname.length : undefined;
+    default:
+      impossible(site.scope);
+  }
+}
+
+/** match currentUrl against the configured sites, preferring the most specific match */
+export function getCurrent(config: Config, currentUrl: string): [Site, number] | undefined {
+  const url = new URL(currentUrl, document.baseURI);
+  let best: [Site, number] | undefined;
+  let bestSpecificity = -Infinity;
+  config.sites.forEach((site, index) => {
+    const specificity = matchSpecificity(site, url);
+    if (specificity !== undefined && specificity > bestSpecificity) {
+      best = [site, index];
+      bestSpecificity = specificity;
+    }
+  });
+  return best;
 }
 
 function mod(a: number, b: number): number {
