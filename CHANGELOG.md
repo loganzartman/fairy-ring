@@ -1,5 +1,11 @@
 # fairy-ring
 
+## 0.2.7
+
+### Patch Changes
+
+- 671c6eb: `scope = "path"` now matches sub-paths of the site's URL, as documented. when sites overlap, the most specific one is current.
+
 ## 0.2.6
 
 ### Patch Changes
