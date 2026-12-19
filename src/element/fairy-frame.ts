@@ -19,7 +19,6 @@ export class FairyFrameElement extends LitElement {
   @property({ attribute: "config-url" }) configUrl?: string;
   @property({ attribute: "from-url" }) fromUrl?: string;
   @state() index: number = 0;
-  @state() firstLoad = true;
 
   static styles = [
     ringWidgetsCss,
@@ -65,13 +64,10 @@ export class FairyFrameElement extends LitElement {
     },
   });
 
+  /** pick the starting site. the task re-runs only when config-url changes. */
   #handleConfigLoad(config: Config) {
-    if (!this.firstLoad) {
-      return;
-    }
-    this.firstLoad = false;
-
-    const fromSite = this.fromUrl ? getCurrent(config, this.fromUrl) : undefined;
+    const fromUrl = this.fromUrl ?? new URLSearchParams(location.search).get("from-url");
+    const fromSite = fromUrl ? getCurrent(config, fromUrl) : undefined;
     if (fromSite) {
       // load the referring site first
       this.index = fromSite[1];
