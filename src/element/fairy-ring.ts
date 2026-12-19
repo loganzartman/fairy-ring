@@ -49,7 +49,9 @@ export class FairyRingElement extends LitElement {
               body: r(config.strings.next),
             },
             home: {
-              href: config.homeUrl,
+              href: config.homeUrl
+                ? withUrlParams(config.homeUrl, { "from-url": document.baseURI })
+                : undefined,
               body: r(config.homeText),
             },
             random: {
@@ -61,6 +63,17 @@ export class FairyRingElement extends LitElement {
       })}
     `;
   }
+}
+
+function withUrlParams(url: string, params: Record<string, string>): string {
+  if (!url || !URL.canParse(url)) {
+    return url;
+  }
+  const parsed = new URL(url);
+  for (const [param, value] of Object.entries(params)) {
+    parsed.searchParams.set(param, value);
+  }
+  return parsed.toString();
 }
 
 export function define(tagName = "fairy-ring"): void {

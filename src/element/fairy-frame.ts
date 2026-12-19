@@ -8,17 +8,17 @@ import {
   nextIndex,
   randomIndex,
   type Config,
-  type Site,
   getCurrent,
 } from "../lib";
-import { property } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 import { defaultLoadingString, defaultErrorString } from "../strings";
 import { configRenderTemplate } from "../template";
 import { renderRingWidgets, ringWidgetsCss } from "./ring-widgets";
 
 export class FairyFrameElement extends LitElement {
   @property({ attribute: "config-url" }) configUrl?: string;
-  @property({ attribute: "current-site-url" }) currentSiteUrl?: string;
+  @property({ attribute: "from-url" }) fromUrl?: string;
+  @state() index: number = 0;
 
   static styles = [
     ringWidgetsCss,
@@ -58,46 +58,48 @@ export class FairyFrameElement extends LitElement {
       if (!url) {
         throw new Error("missing config-url");
       }
-      return logConfigErrors(fetchConfig({ url, init: { signal } }));
+      const result = await logConfigErrors(fetchConfig({ url, init: { signal } }));
+      this.#handleConfigLoad(result);
+      return result;
     },
   });
 
-  /** the current site if it matches, else the first site in the ring. */
-  #currentSite(config: Config): [Site, number] {
-    const current = this.currentSiteUrl ? getCurrent(config, this.currentSiteUrl) : undefined;
-    if (current) {
-      return current;
+  /** pick the starting site. the task re-runs only when config-url changes. */
+  #handleConfigLoad(config: Config) {
+    const fromUrl = this.fromUrl ?? new URLSearchParams(location.search).get("from-url");
+    const fromSite = fromUrl ? getCurrent(config, fromUrl) : undefined;
+    if (fromSite) {
+      // load the referring site first
+      this.index = fromSite[1];
+    } else {
+      // no referring site; randomize
+      this.index = Math.floor(Math.random() * config.sites.length);
     }
-    if (config.sites[0]) {
-      return [config.sites[0], 0];
-    }
-    return [{ url: "about:blank", scope: "host", embed: true }, 0];
   }
 
   renderWidgets(config: Config) {
     const r = configRenderTemplate(config);
 
-    const setIndex = (e: MouseEvent, config: Config, index: number) => {
+    const handleNavigate = (e: MouseEvent, index: number) => {
       e.preventDefault();
-      this.currentSiteUrl = config.sites[index]?.url;
+      this.index = index;
     };
 
-    const [currentSite, icurr] = this.#currentSite(config);
-    const iprev = prevIndex(config, icurr);
-    const inext = nextIndex(config, icurr);
-    const irand = randomIndex(config, icurr);
-    const activeUrl = this.currentSiteUrl ?? currentSite.url;
+    const currentSite = config.sites[this.index] ?? { url: "about:blank", embed: true };
+    const iprev = prevIndex(config, this.index);
+    const inext = nextIndex(config, this.index);
+    const irand = randomIndex(config, this.index);
 
     return html`
       ${renderRingWidgets({
         prev: {
           href: config.sites[iprev]?.url,
-          onClick: (e) => setIndex(e, config, iprev),
+          onClick: (e) => handleNavigate(e, iprev),
           body: r(config.strings.previous),
         },
         next: {
           href: config.sites[inext]?.url,
-          onClick: (e) => setIndex(e, config, inext),
+          onClick: (e) => handleNavigate(e, inext),
           body: r(config.strings.next),
         },
         home: {
@@ -106,14 +108,14 @@ export class FairyFrameElement extends LitElement {
         },
         random: {
           href: config.sites[irand]?.url,
-          onClick: (e) => setIndex(e, config, irand),
+          onClick: (e) => handleNavigate(e, irand),
           body: r(config.strings.random),
         },
         open: {
-          href: activeUrl,
+          href: currentSite.url,
           target: "_blank",
           rel: "noopener noreferrer",
-          body: r(config.strings.open, activeUrl ? { url: activeUrl } : {}),
+          body: r(config.strings.open, { url: currentSite.url }),
         },
       })}
     `;
@@ -122,14 +124,20 @@ export class FairyFrameElement extends LitElement {
   renderFrame(config: Config) {
     const r = configRenderTemplate(config);
 
-    const [currentSite] = this.#currentSite(config);
-    const activeUrl = this.currentSiteUrl ?? currentSite.url;
+    const currentSite = config.sites[this.index] ?? { url: "about:blank", embed: true };
 
     if (currentSite.embed === false) {
       return html`
-        <a part="iframe fallback link" href=${activeUrl} target="_blank" rel="noopener noreferrer">
-          <div part="fallback-url">${activeUrl}</div>
-          <div part="fallback-text">${r(config.strings.openInNewTab, { url: activeUrl })}</div>
+        <a
+          part="iframe fallback link"
+          href=${currentSite.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <div part="fallback-url">${currentSite.url}</div>
+          <div part="fallback-text">
+            ${r(config.strings.openInNewTab, { url: currentSite.url })}
+          </div>
         </a>
       `;
     }
@@ -138,7 +146,7 @@ export class FairyFrameElement extends LitElement {
       <iframe
         part="iframe"
         sandbox=${"allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts" as any}
-        src=${activeUrl}
+        src=${currentSite.url}
       ></iframe>
     `;
   }

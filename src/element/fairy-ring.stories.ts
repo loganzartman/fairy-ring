@@ -63,6 +63,26 @@ export const Default: StoryObj<Args> = {
   },
 };
 
+/** with homeUrl set, the home link passes the current page as from-url, for fairy-frame */
+export const HomeLink: StoryObj<Args> = {
+  args: {
+    config: {
+      ...Default.args!.config!,
+      homeUrl: "https://my-ring.example/",
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const el = canvasElement.querySelector("fairy-ring");
+    await waitFor(() => {
+      const home = el?.shadowRoot?.querySelector<HTMLAnchorElement>('a[part~="home"]');
+      expect(home).toBeTruthy();
+      const url = new URL(home!.href);
+      expect(url.origin + url.pathname).toBe("https://my-ring.example/");
+      expect(url.searchParams.get("from-url")).toBe(document.baseURI);
+    });
+  },
+};
+
 /** target parts with ::part(...) */
 export const Themed: StoryObj<Args> = {
   args: Default.args,
