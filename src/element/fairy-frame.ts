@@ -89,7 +89,7 @@ export class FairyFrameElement extends LitElement {
       this.index = index;
     };
 
-    const currentSite = config.sites[this.index]!;
+    const currentSite = config.sites[this.index] ?? { url: "about:blank", embed: true };
     const iprev = prevIndex(config, this.index);
     const inext = nextIndex(config, this.index);
     const irand = randomIndex(config, this.index);
@@ -128,7 +128,7 @@ export class FairyFrameElement extends LitElement {
   renderFrame(config: Config) {
     const r = configRenderTemplate(config);
 
-    const currentSite = config.sites[this.index]!;
+    const currentSite = config.sites[this.index] ?? { url: "about:blank", embed: true };
 
     if (currentSite.embed === false) {
       return html`
